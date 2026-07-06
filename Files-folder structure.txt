@@ -1,0 +1,132 @@
+resume-builder/
+├── frontend/
+│   ├── public/
+│   │   ├── _redirects @
+│   │   └── robots.txt @
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── Layout/
+│   │   │   │   ├── Navbar.jsx  @
+│   │   │   │   ├── Footer.jsx  @
+│   │   │   │   └── IndustryNav.jsx  @
+│   │   │   ├── Resume/
+│   │   │   │   ├── ResumeForm.jsx @
+|   |    |   |   ├── ResumePdf.jsx  @
+|    |   |   |   ├── TXTDownload.jsx @
+│   │   │   │   ├── ResumePreview.jsx  @
+│   │   │   │   └── ResumeDownload.jsx @
+│   │   │   ├── Auth/
+│   │   │   │   ├── Login.jsx @
+│   │   │   │   └── Signup.jsx @
+|    |   |   └── PrivateRoute.jsx @
+│   │   │   └── Payment/
+│   │   │       └── CheckoutButton.jsx @
+│   │   ├── pages/
+│   │   │   ├── Home.jsx     @ LL
+             |    About.jsx    @ LL
+             |    Contact.jsx  @ LL
+│   │   │   ├── Dashboard.jsx @
+│   │   │   ├── Builder.jsx   @
+│   │   │   ├── Templates.jsx @
+│   │   │   └── Pricing.jsx @ LL
+│   │   ├── contexts/
+│   │   │   ├── AuthContext.jsx  @
+│   │   │   └── ResumeContext.jsx @
+│   │   ├── utils/
+│   │   │   ├── supabaseClient.js  @
+│   │   │   ├── industries.js  @
+│   │   │   └── payment.js @
+│   │   ├── styles/
+│   │   │   └── globals.css  @
+│   │   ├── App.jsx  @
+│   │   └── main.jsx  @
+│   ├── .env   @
+│   ├── package.json  @
+│   ├── vite.config.js @
+│   └── index.html  @
+├── supabase/
+│   ├── migrations/
+│   │   └── 001_initial_schema.sql @
+│   └── functions/
+│       └── create-payment-intent/ @
+│           └── index.js @
+        └── verify-payment/ @
+            └──index.ts @
+        └──razorpay-webhook/ 
+             └── index.ts @
+└── README.md
+
+
+
+# 1. Navigate to project root
+cd C:\Users\Other\Desktop\Fast-Global Resume
+
+# 2. Login
+supabase login
+
+# 3. Link project (replace with your Project ID)
+supabase link --project-ref YOUR_PROJECT_ID
+
+# 4. Set environment variables (replace with your actual values)
+supabase secrets set MY_SUPABASE_URL=https://tafawwqhjtzreeirjsql.supabase.co
+
+supabase secrets set MY_SUPABASE_ANON_KEY=sb_publishable_Ol2qAwnOeIVJ2vjhhWU6uA_rtBU0GV7
+
+supabase secrets set MY_SERVICE_ROLE_KEY=sb_secret_rzRtITQRLa-JmOSnOihFjw_J8rb5mgk
+
+
+# 5. Deploy functions
+supabase functions deploy create-order
+supabase functions deploy verify-payment
+
+# 6. List deployed functions
+supabase functions list
+
+#After deployment---
+cd frontend
+npm run build
+
+
+# Clear cache and restart
+rmdir /s node_modules\.vite
+npm run dev -- --force
+
+# Hard refresh browser: Ctrl + Shift + R
+
+
+
+
+
+
+For install dependencies --- npm install
+
+run on local --- cd frontend
+     
+                 npm run dev
+
+
+1) Correct Way to Set Environment Variables
+bash
+# Use names that DON'T start with SUPABASE_
+supabase secrets set MY_SUPABASE_URL=https://tafawwqhjtzreeirjsql.supabase.co
+supabase secrets set MY_SUPABASE_ANON_KEY=your_anon_key_here
+supabase secrets set MY_SERVICE_ROLE_KEY=your_service_role_key_here
+
+2) # Deploy create-order function
+supabase functions deploy create-order
+
+# Deploy verify-payment function
+supabase functions deploy verify-payment
+
+
+3) supabase functions list
+
+
+ Live --- # From the frontend folder
+cd frontend
+
+# Build the project
+npm run build
+
+# Deploy to Vercel
+vercel --prod

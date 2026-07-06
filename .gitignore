@@ -1,0 +1,119 @@
+# ============================================
+# DEPENDENCIES
+# ============================================
+node_modules/
+.npm/
+.yarn/
+.pnpm/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# ============================================
+# BUILD OUTPUT
+# ============================================
+dist/
+build/
+.out/
+.next/
+.nuxt/
+.vuepress/dist/
+
+# ============================================
+# ENVIRONMENT VARIABLES
+# ============================================
+.env
+.env.local
+.env.production
+.env.development
+.env.test
+.env.*.local
+
+# ============================================
+# IDE & EDITOR FILES
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.~lock.*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================
+# LOGS
+# ============================================
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ============================================
+# CACHE
+# ============================================
+.cache/
+.parcel-cache/
+.vite/
+.eslintcache
+.prettiercache
+.tsbuildinfo
+
+# ============================================
+# TESTING
+# ============================================
+coverage/
+.nyc_output/
+*.test.js
+*.spec.js
+
+# ============================================
+# MISCELLANEOUS
+# ============================================
+*.tmp
+*.temp
+*.bak
+*.backup
+.DS_Store
+*.pem
+*.key
+*.crt
+
+# ============================================
+# SUPABASE
+# ============================================
+supabase/.temp/
+supabase/config.toml
+
+# ============================================
+# OS FILES
+# ============================================
+.DS_Store
+Thumbs.db
+desktop.ini
+._*
+**/.DS_Store
+
+# ============================================
+# PROJECT-SPECIFIC
+# ============================================
+# Vercel (we're using Cloudflare, but keep for reference)
+.vercel/
+
+# Cloudflare
+.wrangler/
+cloudflare/
+
+# ============================================
+# SECURITY
+# ============================================
+# Never commit secrets
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+credentials/

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://fastglobalresume.com/sitemap.xml
