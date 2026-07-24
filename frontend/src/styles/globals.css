@@ -291,4 +291,82 @@
   .border, .border-gray-200, .border-gray-300 {
     border-color: #e5e7eb !important;
   }
+
+  /* Force black text on login/signup pages */
+input, label, p, h1, h2, h3, h4, h5, h6, span, div {
+  color: #1a202c !important;
+}
+
+/* Allow exceptions for specific elements */
+.text-white, .text-white * {
+  color: #ffffff !important;
+}
+
+.bg-primary, .bg-primary * {
+  color: #ffffff !important;
+}
+
+/* ============================================
+   FORCE BLACK TEXT ON AUTH PAGES
+   ============================================ */
+
+/* Target only login and signup pages */
+.login-page input,
+.login-page label,
+.login-page p,
+.login-page h1,
+.login-page h2,
+.login-page h3,
+.login-page h4,
+.login-page h5,
+.login-page h6,
+.login-page span,
+.login-page div:not(.bg-primary):not(.bg-gradient-to-r) {
+  color: #1a202c !important;
+}
+
+.signup-page input,
+.signup-page label,
+.signup-page p,
+.signup-page h1,
+.signup-page h2,
+.signup-page h3,
+.signup-page h4,
+.signup-page h5,
+.signup-page h6,
+.signup-page span,
+.signup-page div:not(.bg-primary):not(.bg-gradient-to-r) {
+  color: #1a202c !important;
+}
+
+/* Override Bootstrap's text color on auth pages */
+.auth-container input,
+.auth-container label,
+.auth-container .form-label,
+.auth-container .text-muted,
+.auth-container p,
+.auth-container h2 {
+  color: #1a202c !important;
+}
+
+/* Keep white text for buttons and primary elements */
+.auth-container .btn,
+.auth-container .bg-primary,
+.auth-container .bg-gradient-to-r {
+  color: #ffffff !important;
+}
+
+/* Fix placeholder text color */
+.auth-container input::placeholder {
+  color: #9ca3af !important;
+  opacity: 1 !important;
+}
+
+/* Fix input text */
+.auth-container input {
+  color: #1a202c !important;
+  background-color: #ffffff !important;
+}
+
+
 }

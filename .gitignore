@@ -116,4 +116,5 @@ cloudflare/
 *.p12
 *.pfx
 secrets/
-credentials/
+credentials/.env 
+.env.* 

@@ -1,145 +1,282 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { supabase } from '../utils/supabaseClient';
-import { Lock, ArrowRight, Sparkles, Eye, EyeOff } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { Container, Row, Col, Card, Form, Button, Badge, InputGroup } from 'react-bootstrap';
+import { Search, MapPin, Briefcase, Clock, DollarSign, Filter } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 
-const ResetPassword = () => {
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const navigate = useNavigate();
-  const location = useLocation();
+// Sample job data (in production, fetch from API)
+const SAMPLE_JOBS = [
+  {
+    id: 1,
+    title: 'HTML Email Developer | Braze/SFMC',
+    company: '2Coms Consulting Pvt Ltd.',
+    location: 'Mumbai Metropolitan Region',
+    salary: '₹2,00,000 - ₹5,00,000',
+    type: 'Full Time',
+    experience: 'Min. 5 years',
+    posted: '2 days ago',
+    description: 'We are looking for an experienced HTML Email Developer with expertise in Braze and SFMC.',
+    skills: ['HTML', 'CSS', 'Braze', 'SFMC', 'Email Marketing'],
+    category: 'Technology'
+  },
+  {
+    id: 2,
+    title: 'Dutch Language Specialist | Contract to Hire',
+    company: '2Coms Consulting Pvt Ltd.',
+    location: 'Bangalore/Bangalore Region',
+    salary: '₹2,00,000 - ₹5,00,000',
+    type: 'Full Time',
+    experience: 'Min. 1 year',
+    posted: '3 days ago',
+    description: 'Looking for Dutch Language Specialist for a contract to hire position.',
+    skills: ['Dutch', 'Translation', 'Communication'],
+    category: 'Language'
+  },
+  {
+    id: 3,
+    title: 'Senior Software Engineer',
+    company: 'Google India',
+    location: 'Bangalore',
+    salary: '₹3,00,000 - ₹6,00,000',
+    type: 'Full Time',
+    experience: 'Min. 5 years',
+    posted: '1 day ago',
+    description: 'Building next-generation products for Google.',
+    skills: ['React', 'Node.js', 'Python', 'Cloud'],
+    category: 'Technology'
+  },
+  {
+    id: 4,
+    title: 'Product Manager',
+    company: 'Amazon India',
+    location: 'Hyderabad',
+    salary: '₹2,50,000 - ₹4,50,000',
+    type: 'Full Time',
+    experience: 'Min. 4 years',
+    posted: '5 days ago',
+    description: 'Lead product development for Amazon India.',
+    skills: ['Product Strategy', 'Agile', 'UX'],
+    category: 'Management'
+  },
+  {
+    id: 5,
+    title: 'Data Scientist',
+    company: 'Flipkart',
+    location: 'Bangalore',
+    salary: '₹2,00,000 - ₹4,00,000',
+    type: 'Full Time',
+    experience: 'Min. 3 years',
+    posted: '1 week ago',
+    description: 'Work on data science projects at Flipkart.',
+    skills: ['Python', 'ML', 'SQL', 'Statistics'],
+    category: 'Data Science'
+  },
+  {
+    id: 6,
+    title: 'Digital Marketing Specialist',
+    company: 'Swiggy',
+    location: 'Mumbai',
+    salary: '₹1,50,000 - ₹3,00,000',
+    type: 'Full Time',
+    experience: 'Min. 2 years',
+    posted: '3 days ago',
+    description: 'Drive digital marketing campaigns for Swiggy.',
+    skills: ['SEO', 'SEM', 'Social Media', 'Analytics'],
+    category: 'Marketing'
+  },
+];
+
+const Jobs = () => {
+  const { user } = useAuth();
+  const [jobs, setJobs] = useState(SAMPLE_JOBS);
+  const [filteredJobs, setFilteredJobs] = useState(SAMPLE_JOBS);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [salaryRange, setSalaryRange] = useState('All');
+  const [datePosted, setDatePosted] = useState('All');
+  const [showFilters, setShowFilters] = useState(false);
+
+  const categories = ['All', 'Technology', 'Management', 'Data Science', 'Marketing', 'Language', 'Finance', 'Healthcare'];
 
   useEffect(() => {
-    // Check if we have the access token in the URL
-    const hashParams = new URLSearchParams(location.hash.substring(1));
-    const accessToken = hashParams.get('access_token');
-    
-    if (!accessToken) {
-      toast.error('Invalid or expired reset link. Please request a new one.');
-      navigate('/login');
-    }
-  }, [location, navigate]);
+    filterJobs();
+  }, [searchTerm, selectedCategory, salaryRange, datePosted]);
 
-  const handleResetPassword = async (e) => {
-    e.preventDefault();
+  const filterJobs = () => {
+    let filtered = jobs;
 
-    if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
-      return;
+    // Search filter
+    if (searchTerm) {
+      filtered = filtered.filter(job =>
+        job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        job.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        job.description.toLowerCase().includes(searchTerm.toLowerCase())
+      );
     }
 
-    if (password !== confirmPassword) {
-      toast.error('Passwords do not match');
-      return;
+    // Category filter
+    if (selectedCategory !== 'All') {
+      filtered = filtered.filter(job => job.category === selectedCategory);
     }
 
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.updateUser({
-        password: password,
+    // Date posted filter
+    if (datePosted !== 'All') {
+      const days = parseInt(datePosted);
+      filtered = filtered.filter(job => {
+        const postedDays = parseInt(job.posted);
+        return postedDays <= days;
       });
-
-      if (error) {
-        toast.error(error.message);
-      } else {
-        toast.success('✅ Password updated successfully!');
-        navigate('/login');
-      }
-    } catch (err) {
-      console.error('Reset error:', err);
-      toast.error('Failed to update password. Please try again.');
-    } finally {
-      setLoading(false);
     }
+
+    setFilteredJobs(filtered);
+  };
+
+  const getCategoryColor = (category) => {
+    const colors = {
+      Technology: 'primary',
+      Management: 'success',
+      'Data Science': 'info',
+      Marketing: 'warning',
+      Language: 'secondary',
+      Finance: 'danger',
+      Healthcare: 'success',
+    };
+    return colors[category] || 'secondary';
+  };
+
+  const getSalaryValue = (salaryStr) => {
+    const match = salaryStr.match(/[\d,]+/g);
+    if (!match) return 0;
+    const numbers = match.map(s => parseInt(s.replace(/,/g, '')));
+    return numbers[0] || 0;
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="bg-white rounded-2xl shadow-2xl p-8">
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
-                <Sparkles className="w-8 h-8 text-white" />
-              </div>
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900">Reset Password</h2>
-            <p className="text-gray-500 mt-1">Enter your new password below</p>
-          </div>
-
-          <form onSubmit={handleResetPassword} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
-                  placeholder="At least 6 characters"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
-                  placeholder="Confirm your password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
-                >
-                  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg transition-all hover:-translate-y-0.5 disabled:opacity-50"
-            >
-              {loading ? 'Updating...' : 'Reset Password'}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-gray-600">
-            Remember your password?{' '}
-            <button
-              onClick={() => navigate('/login')}
-              className="text-blue-600 font-semibold hover:underline"
-            >
-              Back to Sign In
-            </button>
-          </p>
+    <div className="py-4" style={{ paddingTop: '80px' }}>
+      <Container>
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h1 className="display-6 fw-bold">Find Your Dream Job</h1>
+          <span className="badge bg-primary">{filteredJobs.length} jobs</span>
         </div>
-      </div>
+
+        {/* Search Bar */}
+        <Row className="mb-4">
+          <Col lg={8} className="mx-auto">
+            <InputGroup>
+              <InputGroup.Text>
+                <Search size={18} />
+              </InputGroup.Text>
+              <Form.Control
+                type="text"
+                placeholder="Search jobs by title, company, or keywords..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              <Button variant="outline-secondary" onClick={() => setShowFilters(!showFilters)}>
+                <Filter size={18} /> Filters
+              </Button>
+            </InputGroup>
+          </Col>
+        </Row>
+
+        {/* Filters */}
+        {showFilters && (
+          <Row className="mb-4 g-3">
+            <Col md={4}>
+              <Form.Label>Category</Form.Label>
+              <Form.Select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+              >
+                {categories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </Form.Select>
+            </Col>
+            <Col md={4}>
+              <Form.Label>Date Posted</Form.Label>
+              <Form.Select
+                value={datePosted}
+                onChange={(e) => setDatePosted(e.target.value)}
+              >
+                <option value="All">All</option>
+                <option value="1">Last 24 hours</option>
+                <option value="3">Last 3 days</option>
+                <option value="7">Last 7 days</option>
+              </Form.Select>
+            </Col>
+            <Col md={4}>
+              <Form.Label>Salary Range</Form.Label>
+              <Form.Select
+                value={salaryRange}
+                onChange={(e) => setSalaryRange(e.target.value)}
+              >
+                <option value="All">All</option>
+                <option value="0-100000">₹0 - ₹1,00,000</option>
+                <option value="100000-200000">₹1,00,000 - ₹2,00,000</option>
+                <option value="200000-300000">₹2,00,000 - ₹3,00,000</option>
+                <option value="300000+">₹3,00,000+</option>
+              </Form.Select>
+            </Col>
+          </Row>
+        )}
+
+        {/* Job Listings */}
+        {filteredJobs.length === 0 ? (
+          <div className="text-center py-5">
+            <p className="text-muted">No jobs found matching your criteria.</p>
+          </div>
+        ) : (
+          <Row className="g-4">
+            {filteredJobs.map((job) => (
+              <Col lg={6} key={job.id}>
+                <Card className="shadow-sm border-0 h-100 hover-shadow transition">
+                  <Card.Body>
+                    <div className="d-flex justify-content-between align-items-start mb-2">
+                      <h5 className="fw-bold">{job.title}</h5>
+                      <Badge bg={getCategoryColor(job.category)}>
+                        {job.category}
+                      </Badge>
+                    </div>
+                    <p className="text-muted mb-2">{job.company}</p>
+                    <div className="d-flex flex-wrap gap-2 mb-3">
+                      <span className="d-flex align-items-center text-sm text-muted">
+                        <MapPin size={14} className="me-1" /> {job.location}
+                      </span>
+                      <span className="d-flex align-items-center text-sm text-muted">
+                        <Briefcase size={14} className="me-1" /> {job.type}
+                      </span>
+                      <span className="d-flex align-items-center text-sm text-muted">
+                        <Clock size={14} className="me-1" /> {job.posted}
+                      </span>
+                      <span className="d-flex align-items-center text-sm text-success">
+                        <DollarSign size={14} className="me-1" /> {job.salary}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted mb-3">{job.description}</p>
+                    <div className="d-flex flex-wrap gap-1 mb-3">
+                      {job.skills.map((skill, idx) => (
+                        <Badge key={idx} bg="light" text="dark" className="text-xs">
+                          {skill}
+                        </Badge>
+                      ))}
+                    </div>
+                    <div className="d-flex gap-2">
+                      <Button variant="primary" size="sm" className="flex-grow-1">
+                        Apply Now
+                      </Button>
+                      <Button variant="outline-secondary" size="sm">
+                        Share
+                      </Button>
+                    </div>
+                  </Card.Body>
+                </Card>
+              </Col>
+            ))}
+          </Row>
+        )}
+      </Container>
     </div>
   );
 };
 
-export default ResetPassword;
+export default Jobs;
