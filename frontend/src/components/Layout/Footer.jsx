@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Container, Row, Col, Nav } from 'react-bootstrap';
+import { Container, Row, Col } from 'react-bootstrap';
 import { FileText, Github, Twitter, Linkedin } from 'lucide-react';
 
 const Footer = () => {
@@ -30,13 +30,24 @@ const Footer = () => {
 
           <Col md={4} className="text-center text-md-end">
             <div className="d-flex justify-content-center justify-content-md-end gap-3">
-              <a href="#" className="text-white-50">
+              {/* GitHub - Your Profile */}
+              <a 
+                href="https://github.com/tarannamfatima-dev" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-white-50 hover:text-white transition"
+                aria-label="GitHub"
+              >
                 <Github size={20} />
               </a>
-              <a href="#" className="text-white-50">
-                <Twitter size={20} />
-              </a>
-              <a href="#" className="text-white-50">
+              {/* LinkedIn - Your ACTUAL Profile */}
+              <a 
+                href="https://www.linkedin.com/in/tarannamfatima"  // ← YOUR ACTUAL URL
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-white-50 hover:text-white transition"
+                aria-label="LinkedIn"
+              >
                 <Linkedin size={20} />
               </a>
             </div>

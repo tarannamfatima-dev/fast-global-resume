@@ -1,75 +1,111 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import crypto from "node:crypto";
+// supabase/functions/razorpay-webhook/index.js
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
+import crypto from 'node:crypto';
 
-const RAZORPAY_WEBHOOK_SECRET = Deno.env.get("RAZORPAY_WEBHOOK_SECRET")!;
-const SUPABASE_URL = Deno.env.get("https://supabase.com/dashboard/project/tafawwqhjtzreeirjsql")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("sb_publishable_ZaEqwzYqpyFEu1D25P29JQ_1jVjbIzf")!;
+const supabaseUrl = Deno.env.get('MY_SUPABASE_URL');
+const supabaseKey = Deno.env.get('MY_SUPABASE_ANON_KEY');
+const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
+const webhookSecret = Deno.env.get('RAZORPAY_WEBHOOK_SECRET');
 
-const supabase = createClient(https://supabase.com/dashboard/project/tafawwqhjtzreeirjsql, sb_publishable_ZaEqwzYqpyFEu1D25P29JQ_1jVjbIzf);
+const supabase = createClient(supabaseUrl, supabaseKey);
 
-serve(async (req) => {
-  // Verify webhook signature
-  const signature = req.headers.get("x-razorpay-signature");
-  const body = await req.text();
+Deno.serve(async (req) => {
+  try {
+    // Only allow POST requests
+    if (req.method !== 'POST') {
+      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+        status: 405,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
 
-  const expectedSignature = crypto
-    .createHmac("sha256", RAZORPAY_WEBHOOK_SECRET)
-    .update(body)
-    .digest("hex");
+    // Get the webhook signature from headers
+    const signature = req.headers.get('x-razorpay-signature');
+    if (!signature) {
+      return new Response(JSON.stringify({ error: 'Missing signature' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
 
-  if (signature !== expectedSignature) {
-    return new Response(JSON.stringify({ error: "Invalid signature" }), { status: 401 });
-  }
+    // Get raw body for verification
+    const rawBody = await req.text();
 
-  const event = JSON.parse(body);
+    // Verify webhook signature
+    const expectedSignature = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(rawBody)
+      .digest('hex');
 
-  switch (event.event) {
-    case "payment.captured":
-      const payment = event.payload.payment.entity;
+    const isValid = expectedSignature === signature;
+
+    if (!isValid) {
+      return new Response(JSON.stringify({ error: 'Invalid signature' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Parse webhook body
+    const webhookData = JSON.parse(rawBody);
+    const { event, payload } = webhookData;
+
+    // Handle different events
+    if (event === 'payment.captured') {
+      const payment = payload.payment.entity;
       
-      // Get order details
-      const { data: orderData } = await supabase
-        .from("payments")
-        .select("*")
-        .eq("razorpay_order_id", payment.order_id)
-        .single();
+      // Update payment status in Supabase
+      const { error } = await supabase
+        .from('payments')
+        .update({
+          status: 'captured',
+          captured_at: new Date().toISOString(),
+          webhook_data: webhookData,
+        })
+        .eq('payment_id', payment.id);
 
-      if (orderData && orderData.status !== "success") {
-        // Update payment status
-        await supabase
-          .from("payments")
-          .update({
-            razorpay_payment_id: payment.id,
-            status: "success"
-          })
-          .eq("razorpay_order_id", payment.order_id);
-
-        // Calculate expiry
-        const planMap: Record<string, number> = { daily: 1, weekly: 7, monthly: 30, yearly: 365 };
-        const durationDays = planMap[orderData.plan_type] || 30;
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + durationDays);
-
-        // Update subscription
-        await supabase
-          .from("profiles")
-          .update({
-            subscription_tier: "premium",
-            subscription_expires_at: expiresAt.toISOString()
-          })
-          .eq("id", orderData.user_id);
+      if (error) {
+        console.error('Error updating payment:', error);
       }
-      break;
 
-    case "payment.failed":
-      const failedPayment = event.payload.payment.entity;
-      await supabase
-        .from("payments")
-        .update({ status: "failed" })
-        .eq("razorpay_order_id", failedPayment.order_id);
-      break;
+      console.log(`Payment ${payment.id} captured successfully`);
+    } else if (event === 'payment.failed') {
+      const payment = payload.payment.entity;
+      
+      // Update payment status in Supabase
+      const { error } = await supabase
+        .from('payments')
+        .update({
+          status: 'failed',
+          failure_reason: payment.error_reason || 'Unknown error',
+          webhook_data: webhookData,
+        })
+        .eq('payment_id', payment.id);
+
+      if (error) {
+        console.error('Error updating payment:', error);
+      }
+
+      console.log(`Payment ${payment.id} failed`);
+    } else if (event === 'order.paid') {
+      const order = payload.order.entity;
+      
+      // Handle order paid event
+      console.log(`Order ${order.id} paid successfully`);
+    }
+
+    // Acknowledge webhook
+    return new Response(JSON.stringify({ success: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error('Error processing webhook:', error);
+    return new Response(JSON.stringify({
+      error: error.message || 'Failed to process webhook',
+    }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
-
-  return new Response(JSON.stringify({ received: true }), { status: 200 });
 });

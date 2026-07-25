@@ -21,7 +21,7 @@ const About = () => {
           who wanted to make resume building fast, private, and painless.
         </p>
         <p className="text-gray-600 text-lg mt-4 font-sans">
-          Helping professionals build standout resumes since 2018
+          Helping professionals build standout resumes.
         </p>
       </div>
 
@@ -57,7 +57,7 @@ const About = () => {
           </div>
           <h2 className="text-3xl font-bold mb-4 font-sans">Empowering Job Seekers Worldwide</h2>
           <p className="text-base-content/70 leading-relaxed mb-4 font-sans">
-            My goal is to give you a premium, ad-free resume builder without tracking your personal data. 
+            My goal is to give you a premium, resume builder without tracking your personal data. 
             At Fast Global Resume, our mission is to empower every job seeker with the tools to present 
             their best professional self.
           </p>

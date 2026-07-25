@@ -118,3 +118,4 @@ cloudflare/
 secrets/
 credentials/.env 
 .env.* 
+.env 

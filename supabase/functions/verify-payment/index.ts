@@ -1,82 +1,109 @@
-// Follow me on X for more: @rishabhnagaraj
+// supabase/functions/verify-payment/index.js
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
+import crypto from 'node:crypto';
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import crypto from "node:crypto";
+const supabaseUrl = Deno.env.get('MY_SUPABASE_URL');
+const supabaseKey = Deno.env.get('MY_SUPABASE_ANON_KEY');
+const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
 
-const RAZORPAY_KEY_SECRET = Deno.env.get("RAZORPAY_KEY_SECRET")!;
-const SUPABASE_URL = Deno.env.get("https://supabase.com/dashboard/project/tafawwqhjtzreeirjsql")!;
-const SUPABASE_ANON_KEY = Deno.env.get("sb_publishable_ZaEqwzYqpyFEu1D25P29JQ_1jVjbIzf")!;
+const supabase = createClient(supabaseUrl, supabaseKey);
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-serve(async (req) => {
+Deno.serve(async (req) => {
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = await req.json();
+    // Handle CORS
+    if (req.method === 'OPTIONS') {
+      return new Response(null, {
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        },
+      });
+    }
+
+    // Only allow POST requests
+    if (req.method !== 'POST') {
+      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+        status: 405,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Get request body
+    const { orderId, paymentId, signature } = await req.json();
+
+    // Validate required fields
+    if (!orderId || !paymentId || !signature) {
+      return new Response(JSON.stringify({
+        error: 'Missing required fields: orderId, paymentId, signature',
+      }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
 
     // Verify signature
-    const body = `${razorpay_order_id}|${razorpay_payment_id}`;
+    const body = orderId + '|' + paymentId;
     const expectedSignature = crypto
-      .createHmac("sha256", RAZORPAY_KEY_SECRET)
+      .createHmac('sha256', razorpayKeySecret)
       .update(body)
-      .digest("hex");
+      .digest('hex');
 
-    if (expectedSignature !== razorpay_signature) {
-      return new Response(JSON.stringify({ success: false, error: "Invalid signature" }), { status: 400 });
+    const isValid = expectedSignature === signature;
+
+    if (!isValid) {
+      return new Response(JSON.stringify({
+        success: false,
+        error: 'Invalid signature',
+      }), {
+        status: 400,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+        },
+      });
     }
 
-    // Get order from database
-    const { data: payment, error: fetchError } = await supabase
-      .from("payments")
-      .select("*")
-      .eq("razorpay_order_id", razorpay_order_id)
-      .single();
+    // Store payment in Supabase
+    const { data, error } = await supabase
+      .from('payments')
+      .insert([
+        {
+          order_id: orderId,
+          payment_id: paymentId,
+          status: 'success',
+          created_at: new Date().toISOString(),
+        },
+      ])
+      .select();
 
-    if (fetchError || !payment) {
-      return new Response(JSON.stringify({ success: false, error: "Order not found" }), { status: 404 });
+    if (error) {
+      throw new Error(error.message);
     }
 
-    // Update payment record
-    const { error: updateError } = await supabase
-      .from("payments")
-      .update({
-        razorpay_payment_id: razorpay_payment_id,
-        razorpay_signature: razorpay_signature,
-        status: "success"
-      })
-      .eq("razorpay_order_id", razorpay_order_id);
-
-    if (updateError) {
-      console.error("Update error:", updateError);
-    }
-
-    // Calculate subscription expiry
-    const planMap: Record<string, number> = { daily: 1, weekly: 7, monthly: 30, yearly: 365 };
-    const durationDays = planMap[payment.plan_type] || 30;
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + durationDays);
-
-    // Update user's profile with premium subscription
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({
-        subscription_tier: "premium",
-        subscription_expires_at: expiresAt.toISOString()
-      })
-      .eq("id", payment.user_id);
-
-    if (profileError) {
-      console.error("Profile update error:", profileError);
-    }
-
+    // Return success
     return new Response(JSON.stringify({
       success: true,
-      message: "Payment verified successfully",
-      expiresAt: expiresAt.toISOString()
-    }), { status: 200 });
-
+      message: 'Payment verified successfully',
+      payment: data[0],
+    }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+      },
+    });
   } catch (error) {
-    console.error("Error:", error);
-    return new Response(JSON.stringify({ success: false, error: "Internal server error" }), { status: 500 });
+    console.error('Error verifying payment:', error);
+    return new Response(JSON.stringify({
+      success: false,
+      error: error.message || 'Failed to verify payment',
+    }), {
+      status: 500,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+      },
+    });
   }
 });
