@@ -27,4 +27,4 @@ A professional resume builder for global job seekers. Build resumes for 70+ indu
 
 ```bash
 git clone https://github.com/yourusername/fast-global-resume.git
-cd fast-global-resume
+cd fast-global-resume" " 
